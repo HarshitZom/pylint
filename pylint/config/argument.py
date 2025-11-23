@@ -10,6 +10,8 @@ An Argument instance represents a pylint option to be handled by an argparse.Arg
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import os
 import pathlib
 import re
@@ -112,24 +114,42 @@ def _regex_transformer(value: str) -> Pattern[str]:
 
 
 def _regexp_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
-    """Transforms a comma separated list of regular expressions."""
+    """Transforms a comma separated list of regular expressions.
+
+    Patterns can be quoted to include commas within them.
+    For example: '"foo{1,3}","bar{2,4}"' or 'foo,"bar{1,3}",baz'
+    """
     patterns: list[Pattern[str]] = []
-    for pattern in _csv_transformer(value):
-        patterns.append(_regex_transformer(pattern))
+    # Use csv module to properly handle quoted strings and commas within them
+    reader = csv.reader(io.StringIO(value), skipinitialspace=True)
+    for row in reader:
+        for pattern in row:
+            pattern = pattern.strip()
+            if pattern:  # Skip empty strings
+                patterns.append(_regex_transformer(pattern))
     return patterns
 
 
 def _regexp_paths_csv_transfomer(value: str) -> Sequence[Pattern[str]]:
-    """Transforms a comma separated list of regular expressions paths."""
+    """Transforms a comma separated list of regular expressions paths.
+
+    Patterns can be quoted to include commas within them.
+    For example: '"foo{1,3}","bar{2,4}"' or 'foo,"bar{1,3}",baz'
+    """
     patterns: list[Pattern[str]] = []
-    for pattern in _csv_transformer(value):
-        patterns.append(
-            re.compile(
-                str(pathlib.PureWindowsPath(pattern)).replace("\\", "\\\\")
-                + "|"
-                + pathlib.PureWindowsPath(pattern).as_posix()
-            )
-        )
+    # Use csv module to properly handle quoted strings and commas within them
+    reader = csv.reader(io.StringIO(value), skipinitialspace=True)
+    for row in reader:
+        for pattern in row:
+            pattern = pattern.strip()
+            if pattern:  # Skip empty strings
+                patterns.append(
+                    re.compile(
+                        str(pathlib.PureWindowsPath(pattern)).replace("\\", "\\\\")
+                        + "|"
+                        + pathlib.PureWindowsPath(pattern).as_posix()
+                    )
+                )
     return patterns
 
 

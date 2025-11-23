@@ -1,0 +1,7 @@
+[BASIC]
+# Clear the default bad-names list to focus on testing bad-names-rgxs
+bad-names=
+# Use quoted regex patterns with commas (quantifiers)
+# ^(fo){1,3}$ matches exactly "fo", "fofo", "fofofo" (1-3 repetitions of "fo")
+# ^ba{1,2}r$ matches exactly "bar", "baar" (b followed by 1-2 "a"s then r)
+bad-names-rgxs="^(fo){1,3}$","^ba{1,2}r$"

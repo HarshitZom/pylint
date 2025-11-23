@@ -212,7 +212,8 @@ class NameChecker(_BasicChecker):
                 "type": "regexp_csv",
                 "metavar": "<names>",
                 "help": "Good variable names regexes, separated by a comma. If names match any regex,"
-                " they will always be accepted",
+                " they will always be accepted. Regexes containing commas must be quoted,"
+                ' e.g., "pattern{1,3}"',
             },
         ),
         (
@@ -232,7 +233,8 @@ class NameChecker(_BasicChecker):
                 "type": "regexp_csv",
                 "metavar": "<names>",
                 "help": "Bad variable names regexes, separated by a comma. If names match any regex,"
-                " they will always be refused",
+                " they will always be refused. Regexes containing commas must be quoted,"
+                ' e.g., "pattern{1,3}"',
             },
         ),
         (

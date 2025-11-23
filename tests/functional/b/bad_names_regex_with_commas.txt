@@ -1,0 +1,8 @@
+disallowed-name:5:0:5:2::"Disallowed name ""fo""":HIGH
+disallowed-name:6:0:6:4::"Disallowed name ""fofo""":HIGH
+disallowed-name:7:0:7:6::"Disallowed name ""fofofo""":HIGH
+invalid-name:10:0:10:9::"Constant name ""fofofofoo"" doesn't conform to UPPER_CASE naming style":HIGH
+invalid-name:11:0:11:3::"Constant name ""foo"" doesn't conform to UPPER_CASE naming style":HIGH
+disallowed-name:14:0:14:3::"Disallowed name ""bar""":HIGH
+disallowed-name:15:0:15:4::"Disallowed name ""baar""":HIGH
+invalid-name:18:0:18:5::"Constant name ""baaar"" doesn't conform to UPPER_CASE naming style":HIGH
