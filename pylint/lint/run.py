@@ -58,6 +58,9 @@ def _query_cpu() -> int | None:
             cpu_shares = int(file.read().rstrip())
         # For AWS, gives correct value * 1024.
         avail_cpu = int(cpu_shares / 1024)
+    # Ensure we never return 0 as this would cause multiprocessing to fail
+    if avail_cpu is not None and avail_cpu < 1:
+        avail_cpu = 1
     return avail_cpu
 
 
