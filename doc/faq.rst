@@ -89,14 +89,22 @@ or if "directory" is in the python path.
 ----------------------------------------------------------------------------
 
 Analysis data are stored as a pickle file in a directory which is
-localized using the following rules:
+localized using the following rules (in order of precedence):
 
 * value of the PYLINTHOME environment variable if set
 
-* ".pylint.d" subdirectory of the user's home directory if it is found
-	(not always findable on Windows platforms)
+* XDG_DATA_HOME/pylint if XDG_DATA_HOME environment variable is set
+  (following the XDG Base Directory Specification)
+
+* ~/.local/share/pylint (default location following XDG Base Directory Specification)
+
+* ".pylint.d" subdirectory of the user's home directory as a fallback
+  (not always findable on Windows platforms)
 
 * ".pylint.d" directory in the current directory
+
+For more information about the XDG Base Directory Specification, see:
+https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
 
 3.3 How do I find the option name (for pylintrc) corresponding to a specific command line option?
 --------------------------------------------------------------------------------------------------------

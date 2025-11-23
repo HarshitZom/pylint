@@ -56,14 +56,34 @@ __all__ = [
 ]
 
 USER_HOME = os.path.expanduser("~")
+
+# XDG Base Directory Specification compliance
+# See: https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html
+def _get_xdg_data_home():
+    """Get XDG data home directory according to XDG Base Directory Specification."""
+    xdg_data_home = os.environ.get("XDG_DATA_HOME")
+    if xdg_data_home:
+        return xdg_data_home
+    if USER_HOME != "~":
+        return os.path.join(USER_HOME, ".local", "share")
+    return None
+
 if "PYLINTHOME" in os.environ:
+    # PYLINTHOME environment variable takes precedence for backwards compatibility
     PYLINT_HOME = os.environ["PYLINTHOME"]
     if USER_HOME == "~":
         USER_HOME = os.path.dirname(PYLINT_HOME)
 elif USER_HOME == "~":
+    # Fallback when home directory cannot be determined
     PYLINT_HOME = ".pylint.d"
 else:
-    PYLINT_HOME = os.path.join(USER_HOME, ".pylint.d")
+    # Use XDG Base Directory Specification
+    xdg_data_home = _get_xdg_data_home()
+    if xdg_data_home:
+        PYLINT_HOME = os.path.join(xdg_data_home, "pylint")
+    else:
+        # Fallback to old behavior if XDG cannot be determined
+        PYLINT_HOME = os.path.join(USER_HOME, ".pylint.d")
 
 
 def _get_pdata_path(base_name, recurs):
@@ -110,8 +130,11 @@ ENV_HELP = (
 The following environment variables are used:
     * PYLINTHOME
     Path to the directory where persistent data for the run will be stored. If
-not found, it defaults to ~/.pylint.d/ or .pylint.d (in the current working
-directory).
+not found, it defaults to XDG_DATA_HOME/pylint (typically ~/.local/share/pylint)
+following the XDG Base Directory Specification, or ~/.pylint.d/ as a fallback.
+    * XDG_DATA_HOME
+    Base directory for user-specific data files (XDG Base Directory Specification).
+Pylint will store its data in XDG_DATA_HOME/pylint if this is set.
     * PYLINTRC
     Path to the configuration file. See the documentation for the method used
 to search for configuration file.

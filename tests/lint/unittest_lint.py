@@ -631,9 +631,15 @@ def test_pylint_home():
     if uhome == "~":
         expected = ".pylint.d"
     else:
-        expected = os.path.join(uhome, ".pylint.d")
+        # XDG Base Directory Specification: should use XDG_DATA_HOME/pylint or ~/.local/share/pylint
+        xdg_data_home = os.environ.get("XDG_DATA_HOME")
+        if xdg_data_home:
+            expected = os.path.join(xdg_data_home, "pylint")
+        else:
+            expected = os.path.join(uhome, ".local", "share", "pylint")
     assert config.PYLINT_HOME == expected
 
+    # Test PYLINTHOME environment variable (should take precedence)
     try:
         pylintd = join(tempfile.gettempdir(), ".pylint.d")
         os.environ["PYLINTHOME"] = pylintd
@@ -647,6 +653,33 @@ def test_pylint_home():
                 pass
     finally:
         del os.environ["PYLINTHOME"]
+        reload(config)
+
+
+@pytest.mark.usefixtures("pop_pylintrc")
+def test_pylint_home_xdg_data_home():
+    """Test that XDG_DATA_HOME is respected when set."""
+    uhome = os.path.expanduser("~")
+    if uhome == "~":
+        # Skip this test if home directory cannot be determined
+        pytest.skip("Cannot determine home directory")
+
+    # Save original XDG_DATA_HOME if set
+    original_xdg = os.environ.get("XDG_DATA_HOME")
+    try:
+        # Test with custom XDG_DATA_HOME
+        custom_xdg = join(tempfile.gettempdir(), "xdg_data_test")
+        os.environ["XDG_DATA_HOME"] = custom_xdg
+        reload(config)
+        expected = os.path.join(custom_xdg, "pylint")
+        assert config.PYLINT_HOME == expected
+    finally:
+        # Restore original XDG_DATA_HOME
+        if original_xdg is None:
+            os.environ.pop("XDG_DATA_HOME", None)
+        else:
+            os.environ["XDG_DATA_HOME"] = original_xdg
+        reload(config)
 
 
 @pytest.mark.usefixtures("pop_pylintrc")
