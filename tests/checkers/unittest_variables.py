@@ -191,6 +191,39 @@ class TestVariablesChecker(CheckerTestCase):
         with self.assertNoMessages():
             self.walk(module)
 
+    def test_type_comment_with_qualified_name(self):
+        """Test that type comments with qualified names don't trigger unused-import.
+
+        Regression test for https://github.com/PyCQA/pylint/issues/3112
+        and follow-up issue for qualified type comments like abc.ABC.
+        """
+        module = astroid.parse(
+            """
+        import abc
+        from abc import ABC
+
+        X = ...  # type: abc.ABC
+        Y = ...  # type: ABC
+        """
+        )
+        with self.assertNoMessages():
+            self.walk(module)
+
+    def test_type_comment_with_nested_qualified_name(self):
+        """Test that type comments with nested qualified names don't trigger unused-import.
+
+        e.g. collections.abc.Mapping
+        """
+        module = astroid.parse(
+            """
+        import collections.abc
+
+        X = ...  # type: collections.abc.Mapping
+        """
+        )
+        with self.assertNoMessages():
+            self.walk(module)
+
 
 class TestVariablesCheckerWithTearDown(CheckerTestCase):
 

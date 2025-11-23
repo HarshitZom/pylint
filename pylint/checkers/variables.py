@@ -1826,6 +1826,16 @@ class VariablesChecker(BaseChecker):
             self._type_annotation_names.append(type_annotation.name)
             return
 
+        if isinstance(type_annotation, astroid.Attribute):
+            # Handle qualified names like abc.ABC or collections.abc.Mapping
+            # We need to extract the root module name
+            root = type_annotation
+            while isinstance(root, astroid.Attribute):
+                root = root.expr
+            if isinstance(root, astroid.Name):
+                self._type_annotation_names.append(root.name)
+            return
+
         if not isinstance(type_annotation, astroid.Subscript):
             return
 
