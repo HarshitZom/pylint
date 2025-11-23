@@ -814,6 +814,75 @@ a.py:1:4: E0001: Parsing failed: 'invalid syntax (<unknown>, line 1)' (syntax-er
                 modify_sys_path()
             assert sys.path == paths[1:]
 
+    @staticmethod
+    def test_modify_sys_path_with_runpy() -> None:
+        """Test that modify_sys_path preserves intentional sys.path entries.
+
+        When pylint is run via runpy with custom sys.path entries, those entries
+        should not be removed. This test simulates the scenario reported in the bug
+        where extensions bundle libraries and add them to sys.path before running pylint.
+        """
+        cwd = "/tmp/pytest-of-root/pytest-0/test_runpy_scenario"
+        default_paths = [
+            "/usr/local/lib/python39.zip",
+            "/usr/local/lib/python3.9",
+            "/usr/local/lib/python3.9/lib-dynload",
+            "/usr/local/lib/python3.9/site-packages",
+        ]
+        with _test_sys_path(), patch("os.getcwd") as mock_getcwd:
+            mock_getcwd.return_value = cwd
+
+            # Test case 1: Custom path at the beginning should be preserved
+            custom_path = "/custom/library/path"
+            paths = [custom_path, *default_paths]
+            sys.path = copy(paths)
+            with _test_environ_pythonpath():
+                modify_sys_path()
+            # Custom path should remain intact
+            assert sys.path == paths
+
+            # Test case 2: Multiple custom paths should be preserved
+            custom_path1 = "/custom/library/path1"
+            custom_path2 = "/custom/library/path2"
+            paths = [custom_path1, custom_path2, *default_paths]
+            sys.path = copy(paths)
+            with _test_environ_pythonpath():
+                modify_sys_path()
+            # All custom paths should remain intact
+            assert sys.path == paths
+
+            # Test case 3: Empty string at the beginning should still be removed
+            paths = ["", custom_path, *default_paths]
+            sys.path = copy(paths)
+            with _test_environ_pythonpath():
+                modify_sys_path()
+            # Empty string should be removed, custom path preserved
+            assert sys.path == [custom_path, *default_paths]
+
+            # Test case 4: "." at the beginning should still be removed
+            paths = [".", custom_path, *default_paths]
+            sys.path = copy(paths)
+            with _test_environ_pythonpath():
+                modify_sys_path()
+            # "." should be removed, custom path preserved
+            assert sys.path == [custom_path, *default_paths]
+
+            # Test case 5: CWD at the beginning should still be removed
+            paths = [cwd, custom_path, *default_paths]
+            sys.path = copy(paths)
+            with _test_environ_pythonpath():
+                modify_sys_path()
+            # CWD should be removed, custom path preserved
+            assert sys.path == [custom_path, *default_paths]
+
+            # Test case 6: Custom path followed by CWD - only CWD removed
+            paths = [custom_path, cwd, *default_paths]
+            sys.path = copy(paths)
+            with _test_environ_pythonpath():
+                modify_sys_path()
+            # Custom path should remain, but this doesn't remove second entry
+            assert sys.path == paths
+
     @pytest.mark.parametrize(
         "args",
         [
