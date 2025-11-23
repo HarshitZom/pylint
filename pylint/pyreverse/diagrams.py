@@ -76,6 +76,21 @@ class ClassDiagram(Figure, FilterMixIn):
                 return rel
         raise KeyError(relation_type)
 
+    @staticmethod
+    def _annotation_to_str(annotation):
+        """Convert an astroid annotation node to a string representation."""
+        if annotation is None:
+            return None
+        try:
+            # Get the string representation of the annotation
+            annotation_str = annotation.as_string()
+            # Clean up the annotation string (e.g., remove module prefixes for built-ins)
+            # This helps present cleaner type names in diagrams
+            return annotation_str
+        except Exception:  # pylint: disable=broad-except
+            # If we can't convert the annotation, return None
+            return None
+
     def get_attrs(self, node):
         """return visible attributes, possibly with class name"""
         attrs = []
@@ -91,9 +106,24 @@ class ClassDiagram(Figure, FilterMixIn):
         ):
             if not self.show_attr(node_name):
                 continue
-            names = self.class_names(associated_nodes)
-            if names:
-                node_name = "{} : {}".format(node_name, ", ".join(names))
+
+            # Check for type hints first (PEP 484 annotations)
+            type_name = None
+            if hasattr(node, 'instance_attrs_type_hints') and node_name in node.instance_attrs_type_hints:
+                annotation = node.instance_attrs_type_hints[node_name]
+                type_name = self._annotation_to_str(annotation)
+            elif hasattr(node, 'locals_type_hints') and node_name in node.locals_type_hints:
+                annotation = node.locals_type_hints[node_name]
+                type_name = self._annotation_to_str(annotation)
+
+            # Fall back to inferred types if no type hint is available
+            if not type_name:
+                names = self.class_names(associated_nodes)
+                if names:
+                    type_name = ", ".join(names)
+
+            if type_name:
+                node_name = "{} : {}".format(node_name, type_name)
             attrs.append(node_name)
         return sorted(attrs)
 

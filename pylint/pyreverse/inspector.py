@@ -153,6 +153,7 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
         if hasattr(node, "locals_type"):
             return
         node.locals_type = collections.defaultdict(list)
+        node.locals_type_hints = {}
         if self.tag:
             node.uid = self.generate_id()
         # resolve ancestors
@@ -162,10 +163,20 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
             baseobj.specializations = specializations
         # resolve instance attributes
         node.instance_attrs_type = collections.defaultdict(list)
+        node.instance_attrs_type_hints = {}
         for assignattrs in node.instance_attrs.values():
             for assignattr in assignattrs:
                 if not isinstance(assignattr, astroid.Unknown):
                     self.handle_assignattr_type(assignattr, node)
+        # Extract type hints from class body (class variables with annotations)
+        for body_node in node.body:
+            if isinstance(body_node, astroid.AnnAssign):
+                if isinstance(body_node.target, astroid.AssignName):
+                    name = body_node.target.name
+                    if body_node.annotation:
+                        node.locals_type_hints[name] = body_node.annotation
+        # Extract type hints from __init__ and other methods for instance attributes
+        self._extract_instance_attrs_from_init(node)
         # resolve implemented interface
         try:
             node.implements = list(interfaces(node, self.inherited_interfaces))
@@ -188,6 +199,39 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
     link_module = visit_module
     link_class = visit_classdef
     link_function = visit_functiondef
+
+    def _extract_instance_attrs_from_init(self, node):
+        """Extract type hints from __init__ and other methods for instance attributes.
+
+        This handles cases like:
+        def __init__(self, a: str = None):
+            self.a = a
+        """
+        for method in node.body:
+            if not isinstance(method, astroid.FunctionDef):
+                continue
+
+            # Create a mapping of parameter names to their type annotations
+            param_annotations = {}
+            if method.args and method.args.args:
+                for arg in method.args.args:
+                    if arg.name != 'self' and arg.annotation:
+                        param_annotations[arg.name] = arg.annotation
+
+            # Look for assignments to self.X where X is a parameter with a type hint
+            for stmt in method.body:
+                if isinstance(stmt, astroid.Assign):
+                    # Check if we're assigning to self.something
+                    for target in stmt.targets:
+                        if (isinstance(target, astroid.AssignAttr) and
+                            isinstance(target.expr, astroid.Name) and
+                            target.expr.name == 'self'):
+                            attr_name = target.attrname
+                            # Check if the value being assigned is a parameter with a type hint
+                            if isinstance(stmt.value, astroid.Name) and stmt.value.name in param_annotations:
+                                if not hasattr(node, 'instance_attrs_type_hints'):
+                                    node.instance_attrs_type_hints = {}
+                                node.instance_attrs_type_hints[attr_name] = param_annotations[stmt.value.name]
 
     def visit_assignname(self, node):
         """visit an astroid.AssignName node
@@ -235,6 +279,12 @@ class Linker(IdGeneratorMixIn, utils.LocalsVisitor):
             parent.instance_attrs_type[node.attrname] = list(current | values)
         except astroid.InferenceError:
             pass
+
+        # Check if this assignment has a type annotation (e.g., self.a: str = None)
+        if isinstance(node.parent, astroid.AnnAssign) and node.parent.annotation:
+            if not hasattr(parent, 'instance_attrs_type_hints'):
+                parent.instance_attrs_type_hints = {}
+            parent.instance_attrs_type_hints[node.attrname] = node.parent.annotation
 
     def visit_import(self, node):
         """visit an astroid.Import node
