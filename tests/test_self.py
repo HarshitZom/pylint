@@ -1271,6 +1271,59 @@ class TestRunTC:
                     expected_output="No such file or directory",
                 )
 
+    def test_recursive_with_ignore(self):
+        """Test that recursive mode respects --ignore option."""
+        # Create a Run with ignore for CVS directory (default ignore)
+        # The CVS directory in recursive_ignore_test should be ignored
+        self._runtest(
+            [
+                join(HERE, "regrtest_data", "recursive_ignore_test"),
+                "--recursive=y",
+                "--disable=all",
+                "--enable=unused-import",
+            ],
+            code=4,  # Should have issues in good.py only
+        )
+
+    def test_recursive_with_ignore_patterns(self):
+        """Test that recursive mode respects --ignore-patterns option."""
+        # Test that directories starting with . are ignored when pattern is specified
+        out = StringIO()
+        self._runtest(
+            [
+                join(HERE, "regrtest_data", "recursive_ignore_test"),
+                "--recursive=y",
+                r"--ignore-patterns=^\.",
+                "--disable=all",
+                "--enable=unused-import",
+            ],
+            out=out,
+            code=4,
+        )
+        # Should not contain references to .ignored_dir
+        output = out.getvalue()
+        assert ".ignored_dir" not in output
+        assert "good.py" in output
+
+    def test_recursive_with_ignore_paths(self):
+        """Test that recursive mode respects --ignore-paths option."""
+        out = StringIO()
+        self._runtest(
+            [
+                join(HERE, "regrtest_data", "recursive_ignore_test"),
+                "--recursive=y",
+                "--ignore-paths=.*subdir.*",
+                "--disable=all",
+                "--enable=unused-import",
+            ],
+            out=out,
+            code=4,
+        )
+        # Should not contain references to subdir
+        output = out.getvalue()
+        assert "subdir" not in output
+        assert "good.py" in output
+
 
 class TestCallbackOptions:
     """Test for all callback options we support."""
