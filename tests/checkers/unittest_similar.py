@@ -393,6 +393,42 @@ def test_no_args() -> None:
             pytest.fail("not system exit")
 
 
+def test_min_similarity_lines_zero() -> None:
+    """Test that setting min-similarity-lines to 0 disables duplicate code checking"""
+    output = StringIO()
+    with redirect_stdout(output), pytest.raises(SystemExit) as ex:
+        similar.Run(["--duplicates=0", SIMILAR1, SIMILAR2])
+    assert ex.value.code == 0
+    assert (
+        output.getvalue().strip()
+        == """
+TOTAL lines=62 duplicates=0 percent=0.00
+""".strip()
+    )
+
+
+def test_min_similarity_lines_zero_with_checker() -> None:
+    """Test that SimilarChecker with min_lines=0 doesn't report duplicates"""
+    linter = PyLinter(reporter=Reporter())
+    linter.config.min_similarity_lines = 0
+    checker = similar.SimilarChecker(linter)
+    checker.open()
+
+    # Add files with obvious duplicates
+    with open(SIMILAR1, encoding="utf-8") as f1:
+        checker.append_stream(SIMILAR1, f1)
+    with open(SIMILAR2, encoding="utf-8") as f2:
+        checker.append_stream(SIMILAR2, f2)
+
+    checker.close()
+
+    # Verify no duplicate-code messages were added
+    assert len(linter.reporter.messages) == 0
+    # Verify stats show 0 duplicates
+    assert checker.stats["nb_duplicated_lines"] == 0
+    assert checker.stats["percent_duplicated_lines"] == 0
+
+
 def test_get_map_data() -> None:
     """Tests that a SimilarChecker respects the MapReduceMixin interface"""
     linter = PyLinter(reporter=Reporter())

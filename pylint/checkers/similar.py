@@ -394,6 +394,10 @@ class Similar:
 
     def _compute_sims(self) -> List[Tuple[int, Set[LinesChunkLimits_T]]]:
         """compute similarities in appended files"""
+        # If min_lines is 0 or less, disable duplicate code checking
+        if self.min_lines <= 0:
+            return []
+
         no_duplicates: Dict[int, List[Set[LinesChunkLimits_T]]] = defaultdict(list)
 
         for commonality in self._iter_sims():
@@ -833,6 +837,13 @@ class SimilarChecker(BaseChecker, Similar, MapReduceMixin):
         total = sum(len(lineset) for lineset in self.linesets)
         duplicated = 0
         stats = self.stats
+
+        # If min_lines is 0 or less, disable duplicate code checking
+        if self.min_lines <= 0:
+            stats["nb_duplicated_lines"] = 0
+            stats["percent_duplicated_lines"] = 0
+            return
+
         for num, couples in self._compute_sims():
             msg = []
             lineset = start_line = end_line = None
